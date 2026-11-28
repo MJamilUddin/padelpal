@@ -132,7 +132,17 @@ button{font:inherit}
 .grid button.on small{color:var(--lime-ink)}
 .clear{width:100%;margin-top:12px}
 .toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:750;font-size:14.5px;z-index:60;animation:fade .2s ease-out;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:80}
+.reveal{position:fixed;inset:0;z-index:70;background-color:#060A14;background-image:radial-gradient(600px 420px at 50% 45%,rgba(255,201,74,.22),rgba(10,17,32,0) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;animation:fade .25s ease-out}
+.rv-k{font-size:14px;letter-spacing:.22em;text-transform:uppercase;font-weight:850;color:var(--gold)}
+.rv-n{font-size:128px;font-weight:900;letter-spacing:-.04em;line-height:1.05;margin:18px 0;color:var(--text);max-width:100%;word-break:break-word}
+.rv-n.beat{animation:beat .75s ease-out}
+.rv-n.win{font-size:clamp(46px,15vw,96px);color:var(--lime);animation:winpop .7s cubic-bezier(.2,1.5,.4,1);text-shadow:0 0 40px rgba(210,245,60,.35)}
+.rv-sub{color:var(--muted);font-size:15px;min-height:22px}
+.rv-spoon{margin-top:22px;color:var(--red);font-weight:750;font-size:16px;opacity:0;animation:fade .4s ease-out 1.4s forwards}
+.announce{width:100%;margin:2px 0 10px}
+@keyframes beat{from{transform:scale(1.7);opacity:0}}
+@keyframes winpop{from{transform:scale(.3);opacity:0}}
 .confetti i{position:absolute;top:-16px;width:8px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(760deg)}}
 @keyframes fade{from{opacity:0}}
@@ -305,6 +315,7 @@ function viewFinal(){
   if(best)h+='<div class="card verdict best"><div class="emoji">🏆</div><div class="k">Best player</div><div class="who">'+esc(best.name)+'</div><div class="meta">'+best.pts+' points · '+best.w+' '+(best.w===1?'win':'wins')+' · '+(best.diff>0?'+':'')+best.diff+' difference</div></div>';
   if(worst&&worst!==best)h+='<div class="card verdict worst"><div class="emoji">🥄</div><div class="k">Wooden spoon</div><div class="who">'+esc(worst.name)+'</div><div class="meta">'+worst.pts+' points · the first round of drinks is on them</div></div>';
   h+=viewTable(true);
+  if(best)h+='<button class="btn ghost announce" data-a="announce">🔊 Announce the winner again</button>';
   h+='<div class="actions"><button class="btn ghost" data-a="share">Share results</button><button class="btn ghost" data-a="more">One more round</button></div>';
   h+='<div class="bar"><div class="inner"><button class="btn primary big" data-a="new">New session</button></div></div>';
   return h;
@@ -335,6 +346,40 @@ function confetti(){
   var c=document.createElement('div'),cols=['#D2F53C','#FFC94A','#3BE0B5','#FF7A7A','#8FB8FF','#FFFFFF'];c.className='confetti';
   for(var i=0;i<90;i++){var s=document.createElement('i');s.style.left=(Math.random()*100)+'vw';s.style.background=cols[i%cols.length];s.style.animationDuration=(2.2+Math.random()*2.2)+'s';s.style.animationDelay=(Math.random()*.7)+'s';c.appendChild(s)}
   document.body.appendChild(c);setTimeout(function(){c.remove()},5600);
+}
+
+function speak(text){
+  try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.rate=1;u.pitch=1.05;u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}
+}
+function noiseBuf(ctx,sec,pow){var len=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,pow);return b}
+function drumroll(ms){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    var ctx=new AC(),t0=ctx.currentTime+.05,hit=noiseBuf(ctx,.06,3),n=Math.floor(ms/45);
+    for(var k=0;k<n;k++){var s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;s.buffer=hit;g.gain.value=.25+.9*(k/n);s.connect(f);f.connect(g);g.connect(ctx.destination);s.start(t0+k*.045)}
+    var cs=ctx.createBufferSource(),cg=ctx.createGain(),hf=ctx.createBiquadFilter();cs.buffer=noiseBuf(ctx,1.4,2);hf.type='highpass';hf.frequency.value=2500;cg.gain.value=.6;cs.connect(hf);hf.connect(cg);cg.connect(ctx.destination);cs.start(t0+ms/1000);
+    setTimeout(function(){try{ctx.close()}catch(e){}},ms+2500);
+  }catch(e){}
+}
+function reveal(){
+  var rows=standings().filter(function(r){return r.pl});if(!rows.length)return;
+  var best=rows[0],worst=rows[rows.length-1],spoon=worst!==best&&rows.length>2;
+  var o=document.createElement('div');o.className='reveal';o.setAttribute('role','dialog');o.setAttribute('aria-label','Winner reveal');
+  o.innerHTML='<div class="rv-k">And the winner is…</div><div class="rv-n">3</div><div class="rv-sub">Tap to skip</div>';
+  document.body.appendChild(o);
+  var num=o.querySelector('.rv-n'),c=3,done=false;
+  drumroll(2400);
+  var iv=setInterval(function(){c--;if(c>0){num.textContent=c;num.classList.remove('beat');void num.offsetWidth;num.classList.add('beat')}else finish()},800);
+  function finish(){
+    if(done)return;done=true;clearInterval(iv);
+    o.querySelector('.rv-k').textContent='🏆 Champion';
+    num.textContent=best.name;num.className='rv-n win';
+    o.querySelector('.rv-sub').textContent=best.pts+' points · '+best.w+' '+(best.w===1?'win':'wins');
+    if(spoon){var sp=document.createElement('div');sp.className='rv-spoon';sp.textContent='🥄 Wooden spoon: '+worst.name;o.appendChild(sp)}
+    confetti();
+    speak('And the winner is, '+best.name+', with '+best.pts+' points!'+(spoon?' The wooden spoon goes to '+worst.name+'. First round of drinks is on you.':''));
+  }
+  o.addEventListener('click',function(){if(!done)finish();else o.remove()});
 }
 
 function openPicker(ri,mi,side){
@@ -405,13 +450,14 @@ document.addEventListener('click',function(e){
       break;
     case 'clear':var mc=S.rounds[+d.r].matches[+d.m];mc.sa=null;mc.sb=null;closePicker();render();break;
     case 'next':S.cur=Math.min(S.cur+1,S.rounds.length-1);S.view='matches';render();window.scrollTo(0,0);break;
-    case 'finish':S.phase='done';render();window.scrollTo(0,0);confetti();break;
+    case 'finish':S.phase='done';render();window.scrollTo(0,0);reveal();break;
     case 'end':
       if(!standings().some(function(r){return r.pl})){toast('Enter at least one score first');return}
       if(!confirmTap('end',el,'End now?'))return;
-      S.phase='done';render();window.scrollTo(0,0);confetti();break;
+      S.phase='done';render();window.scrollTo(0,0);reveal();break;
     case 'more':S.rounds.push(makeRound());S.cur=S.rounds.length-1;S.view='matches';S.phase='play';render();window.scrollTo(0,0);break;
     case 'share':share();break;
+    case 'announce':reveal();break;
     case 'new':
       if(!confirmTap('new',el,'Tap again to clear these results'))return;
       S.phase='setup';S.rounds=[];S.cur=0;S.roundsSet=null;render();window.scrollTo(0,0);break;
