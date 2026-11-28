@@ -93,16 +93,16 @@ button{font:inherit}
 .lb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .lb th{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);text-align:right;padding:4px 6px 10px;font-weight:800}
 .lb th:nth-child(2){text-align:left}
-.lb td{padding:12px 6px;border-top:1px solid var(--line);text-align:right;font-size:15px}
+.lb td{padding:12px 5px;border-top:1px solid var(--line);text-align:right;font-size:15px}
 .lb td.rk{width:34px;text-align:center;font-weight:800;color:var(--muted);font-size:16px}
-.lb td.n{text-align:left;font-weight:750;font-size:16px;word-break:break-word}
+.lb td.n{text-align:left;font-weight:750;font-size:16px;overflow-wrap:anywhere}
 .lb td.n small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 .lb td.pts{font-weight:850;color:var(--lime);font-size:18px}
 .lb td.pos{color:var(--teal)}
 .lb td.neg{color:var(--red)}
-.lb tr.top td{background:rgba(210,245,60,.06)}
-.lb tr.top td:first-child{border-radius:12px 0 0 12px}
-.lb tr.top td:last-child{border-radius:0 12px 12px 0}
+.lb tr.lead td{background:rgba(210,245,60,.06)}
+.lb tr.lead td:first-child{border-radius:12px 0 0 12px}
+.lb tr.lead td:last-child{border-radius:0 12px 12px 0}
 .empty-state{text-align:center;color:var(--muted);padding:28px 18px}
 .final-head{text-align:center;margin:6px 0 16px}
 .final-head .k,.verdict .k{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:850;color:var(--lime)}
@@ -274,7 +274,7 @@ function viewTable(final){
   var h='<div class="card"><table class="lb"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>+/−</th><th>Pts</th></tr></thead><tbody>';
   rows.forEach(function(r,i){
     var rk=r.pl&&i<3?['🥇','🥈','🥉'][i]:(r.pl&&i===last&&rows.length>3?'🥄':(i+1));
-    h+='<tr class="'+(i===0?'top':'')+'"><td class="rk">'+rk+'</td><td class="n">'+esc(r.name)+(uneven&&r.pl?'<small>'+r.avg.toFixed(1)+' per game</small>':'')+'</td><td>'+r.pl+'</td><td>'+r.w+'</td><td class="'+(r.diff>0?'pos':r.diff<0?'neg':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td><td class="pts">'+r.pts+'</td></tr>';
+    h+='<tr class="'+(i===0?'lead':'')+'"><td class="rk">'+rk+'</td><td class="n">'+esc(r.name)+(uneven&&r.pl?'<small>'+r.avg.toFixed(1)+' per game</small>':'')+'</td><td>'+r.pl+'</td><td>'+r.w+'</td><td class="'+(r.diff>0?'pos':r.diff<0?'neg':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td><td class="pts">'+r.pts+'</td></tr>';
   });
   h+='</tbody></table>'+(uneven?'<div class="hint">Ranked by points per game, so a rest never costs you.</div>':'')+'</div>';
   return h;
